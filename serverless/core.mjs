@@ -564,11 +564,8 @@ async function wrapperData(wrapper, path) {
 }
 
 async function status(wrapper) {
-  let debug = {};
   try {
-    const reply = await wrapperSend(wrapper, '/status');
-    debug = { httpStatus: reply.status, text: reply.text };
-    const value = parse(reply.text);
+    const value = parse((await wrapperSend(wrapper, '/status')).text);
     if (value?.code === 0) {
       return json(200, {
         code: 0,
@@ -576,10 +573,8 @@ async function status(wrapper) {
         regions: value.data?.regions ?? [],
       });
     }
-  } catch (e) {
-    debug.error = String(e);
-  }
-  return json(502, { code: 1, msg: 'wrapper-lite unavailable', regions: [], debug });
+  } catch {}
+  return json(502, { code: 1, msg: 'wrapper-lite unavailable', regions: [] });
 }
 
 /** 歌曲 master m3u8 的地址（wrapper-lite `/m3u8`）。master 由浏览器从 Apple CDN 获取并解析 */
