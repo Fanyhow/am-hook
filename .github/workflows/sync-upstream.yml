@@ -1,0 +1,41 @@
+name: Auto Sync Upstream
+
+on:
+  schedule:
+    # 每天 UTC 20:00（北京时间凌晨 04:00）自动检测一次上游更新
+    - cron: '0 20 * * *'
+  # 也支持在 Actions 页面随时手动触发检测
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GH_PAT || github.token }}
+
+      - name: Sync with Upstream
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/itouakirai/am-hook.git
+          git fetch upstream main
+
+          LOCAL=$(git rev-parse HEAD)
+          UPSTREAM=$(git rev-parse upstream/main)
+
+          if git merge-base --is-ancestor "$UPSTREAM" "$LOCAL"; then
+            echo "已经是最新版本，无需更新。"
+            exit 0
+          fi
+
+          echo "检测到上游新提交，正在合并并推送..."
+          git merge --no-edit upstream/main
+          git push origin main
